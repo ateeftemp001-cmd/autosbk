@@ -101,7 +101,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 12, 0, 0)
             }
             val etKey = android.widget.EditText(this).apply {
-                hint = "Enter Key (VT-XXXX-YYYY)"
+                hint = "Enter Key (VT-XXXX-MINS-YYYY)"
                 setSingleLine(true)
                 setTextColor(android.graphics.Color.WHITE)
                 setHintTextColor(android.graphics.Color.parseColor("#94A3B8"))
@@ -122,12 +122,14 @@ class MainActivity : AppCompatActivity() {
                 val rem = LicenseManager.getRemainingMs(this)
                 val unlocked = rem > 0L
                 if (unlocked) {
-                    val mins = (rem / 1000L) / 60L
-                    val secs = (rem / 1000L) % 60L
-                    tvStatus.text = String.format("ACTIVE — Time Left: %02d:%02d", mins, secs)
+                    val totalSecs = rem / 1000L
+                    val hrs = totalSecs / 3600L
+                    val mins = (totalSecs % 3600L) / 60L
+                    val secs = totalSecs % 60L
+                    tvStatus.text = if (hrs > 0) String.format("ACTIVE — Time Left: %02d:%02d:%02d", hrs, mins, secs) else String.format("ACTIVE — Time Left: %02d:%02d", mins, secs)
                     tvStatus.setTextColor(android.graphics.Color.parseColor("#4ADE80"))
                 } else {
-                    tvStatus.text = "LOCKED — Enter Activation Key (30 Min)"
+                    tvStatus.text = "LOCKED — Enter Activation Key"
                     tvStatus.setTextColor(android.graphics.Color.parseColor("#F87171"))
                     TapEngineState.setControllerActive(false)
                 }
