@@ -222,7 +222,7 @@ class ScreenCaptureService : Service() {
                             minConfidence = MATCH_CONFIDENCE_THRESHOLD
                         )
                         if (match != null) {
-                            TapEngineState.updateDetectedTarget(
+                            if (!LicenseManager.isActivated(this)) { TapEngineState.setControllerActive(false); updateToggleUi(false); stopSelf(); return }; TapEngineState.updateDetectedTarget(
                                 centerX = match.centerX,
                                 centerY = match.centerY,
                                 confidence = match.confidence

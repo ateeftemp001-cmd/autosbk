@@ -25,3 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "TargetTapAutoClicker"
 
 include(":app")
+
+include(":keygen")

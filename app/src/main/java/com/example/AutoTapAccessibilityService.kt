@@ -65,6 +65,7 @@ class AutoTapAccessibilityService : AccessibilityService() {
     }
 
     private fun dispatchSingleTap(x: Float, y: Float) {
+        if (!LicenseManager.isActivated(this)) { TapEngineState.setControllerActive(false); return }
         if (x < 0f || y < 0f) return
         val path = Path().apply {
             moveTo(x, y)

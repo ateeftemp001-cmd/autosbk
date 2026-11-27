@@ -68,6 +68,81 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // --- 30-Min Activation Key Gate UI ---
+        val rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as? android.view.ViewGroup
+        if (rootView != null) {
+            val gateBox = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(28, 24, 28, 24)
+                setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+            }
+            val tvStatus = android.widget.TextView(this).apply {
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                setPadding(0, 12, 0, 0)
+            }
+            val etKey = android.widget.EditText(this).apply {
+                hint = "Enter Key (VT-XXXX-YYYY)"
+                setSingleLine(true)
+                setTextColor(android.graphics.Color.WHITE)
+                setHintTextColor(android.graphics.Color.parseColor("#94A3B8"))
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val btnAct = android.widget.Button(this).apply {
+                text = "ACTIVATE"
+                setBackgroundColor(android.graphics.Color.parseColor("#16A34A"))
+                setTextColor(android.graphics.Color.WHITE)
+            }
+            row.addView(etKey)
+            row.addView(btnAct)
+            gateBox.addView(tvStatus)
+            gateBox.addView(row)
+            rootView.addView(gateBox, 0)
+
+            fun updateGateUi() {
+                val rem = LicenseManager.getRemainingMs(this)
+                val unlocked = rem > 0L
+                if (unlocked) {
+                    val mins = (rem / 1000L) / 60L
+                    val secs = (rem / 1000L) % 60L
+                    tvStatus.text = String.format("ACTIVE — Time Left: %02d:%02d", mins, secs)
+                    tvStatus.setTextColor(android.graphics.Color.parseColor("#4ADE80"))
+                } else {
+                    tvStatus.text = "LOCKED — Enter Activation Key (30 Min)"
+                    tvStatus.setTextColor(android.graphics.Color.parseColor("#F87171"))
+                    TapEngineState.setControllerActive(false)
+                }
+                for (i in 1 until rootView.childCount) {
+                    val v = rootView.getChildAt(i)
+                    v.isEnabled = unlocked
+                    v.alpha = if (unlocked) 1.0f else 0.35f
+                }
+            }
+
+            btnAct.setOnClickListener {
+                val (ok, msg) = LicenseManager.activateKey(this, etKey.text.toString())
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                if (ok) etKey.setText("")
+                updateGateUi()
+            }
+
+            val timerHandler = android.os.Handler(android.os.Looper.getMainLooper())
+            val ticker = object : Runnable {
+                override fun run() {
+                    if (!isFinishing) {
+                        updateGateUi()
+                        timerHandler.postDelayed(this, 1000L)
+                    }
+                }
+            }
+            updateGateUi()
+            timerHandler.postDelayed(ticker, 1000L)
+        }
+
+
         ivTargetPreview = findViewById(R.id.ivTargetPreview)
         tvTargetInfo = findViewById(R.id.tvTargetInfo)
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus)
