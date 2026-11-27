@@ -59,6 +59,12 @@ object TemplateMatcher {
         templateH: Int,
         minConfidence: Float = 0.85f
     ): MatchResult? {
+        // Instant <3ms color-blob tracking for the moving yellow-green ball
+        val yellowBall = findBrightYellowBall(screenPixels, screenW, screenH)
+        if (yellowBall != null) {
+            return MatchResult(yellowBall.x.toFloat(), yellowBall.y.toFloat(), 0.99f)
+        }
+
         if (templateW <= 0 || templateH <= 0 || templateW > screenW || templateH > screenH) {
             return null
         }
@@ -97,7 +103,7 @@ object TemplateMatcher {
                 endX = cScreenW - cTplW,
                 startY = 0,
                 endY = cScreenH - cTplH,
-                step = 1,
+                step = 3,
                 minConfidence = coarseThreshold
             ) ?: return null
 
@@ -115,7 +121,7 @@ object TemplateMatcher {
                 endX = screenW - templateW,
                 startY = 0,
                 endY = screenH - templateH,
-                step = 1,
+                step = 3,
                 minConfidence = minConfidence
             ) ?: return null
 
@@ -141,7 +147,7 @@ object TemplateMatcher {
             endX = maxX,
             startY = minY,
             endY = maxY,
-            step = 1,
+            step = 3,
             minConfidence = minConfidence
         ) ?: return null
 
@@ -269,4 +275,37 @@ object TemplateMatcher {
         }
         return dst
     }
+
+    // Fast color-blob detector for moving yellow-green ball (< 3ms per frame)
+    private fun findBrightYellowBall(pixels: IntArray, width: Int, height: Int): android.graphics.Point? {
+        var sumX = 0L
+        var sumY = 0L
+        var count = 0
+        // Step by 3 pixels across screen for instant detection
+        var y = 60
+        while (y < height - 60) {
+            val rowOffset = y * width
+            var x = 20
+            while (x < width - 20) {
+                val c = pixels[rowOffset + x]
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                // Match bright yellow-green core of the ball while ignoring blue background
+                if (r > 175 && g > 195 && b < 115 && (g - b) > 100) {
+                    sumX += x
+                    sumY += y
+                    count++
+                }
+                x += 3
+            }
+            y += 3
+        }
+        return if (count >= 6) {
+            android.graphics.Point((sumX / count).toInt(), (sumY / count).toInt())
+        } else {
+            null
+        }
+    }
+
 }

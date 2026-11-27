@@ -202,14 +202,14 @@ class ScreenCaptureService : Service() {
         scanJob = serviceScope.launch {
             while (isActive) {
                 if (!TapEngineState.isControllerActive.value) {
-                    delay(120L)
+                    delay(35L)
                     continue
                 }
 
                 val targetBitmap = TapEngineState.getTargetBitmap(applicationContext)
                 if (targetBitmap == null) {
                     TapEngineState.clearDetectedTarget()
-                    delay(150L)
+                    delay(35L)
                     continue
                 }
 
