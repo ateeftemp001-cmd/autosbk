@@ -69,7 +69,23 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         // --- 30-Min Activation Key Gate UI ---
-        val rootView = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as? android.view.ViewGroup
+        val contentFrame = findViewById<android.view.ViewGroup>(android.R.id.content)
+        val originalRoot = contentFrame.getChildAt(0)
+        val rootView = if (originalRoot != null) {
+            contentFrame.removeView(originalRoot)
+            android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                layoutParams = android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                addView(originalRoot, android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                ))
+            }.also { contentFrame.addView(it) }
+        } else null
         if (rootView != null) {
             val gateBox = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
