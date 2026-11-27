@@ -230,9 +230,9 @@ class ScreenCaptureService : Service() {
                         }
                         if (finalMatch != null) {
                             if (!LicenseManager.isActivated(this@ScreenCaptureService)) { TapEngineState.setControllerActive(false); stopSelf(); cancel(); return@launch }; TapEngineState.updateDetectedTarget(
-                                centerX = match.centerX,
-                                centerY = match.centerY,
-                                confidence = match.confidence
+                                centerX = finalMatch!!.centerX,
+                                centerY = finalMatch!!.centerY,
+                                confidence = finalMatch!!.confidence
                             )
                         } else {
                             TapEngineState.clearDetectedTarget()
