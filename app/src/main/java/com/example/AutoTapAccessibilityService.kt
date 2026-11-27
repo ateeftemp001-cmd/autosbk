@@ -54,7 +54,8 @@ class AutoTapAccessibilityService : AccessibilityService() {
 
                 // Maintain 20 taps per second (50ms interval)
                 val elapsedMs = (System.nanoTime() - tickStartNs) / 1_000_000L
-                val remainingMs = (TAP_INTERVAL_MS - elapsedMs).coerceAtLeast(1L)
+                val dynamicInterval = (1000L / MultiTargetEngine.tapsPerSecond.get().coerceIn(1, 50)).coerceAtLeast(15L)
+                val remainingMs = (dynamicInterval - elapsedMs).coerceAtLeast(1L)
                 delay(remainingMs)
             }
         }

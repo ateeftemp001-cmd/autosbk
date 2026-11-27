@@ -22,7 +22,7 @@ object LicenseManager {
         val providedSig = parts[3]
 
         if (minutes <= 0L || signPayload("$nonce:$minutes") != providedSig) {
-            return Pair(false, "Invalid or tampered activation key")
+            return Pair(false, "Invalid or tampered key")
         }
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -32,8 +32,7 @@ object LicenseManager {
         }
 
         used.add(nonce)
-        val durationMs = minutes * 60L * 1000L
-        val expiry = SystemClock.elapsedRealtime() + durationMs
+        val expiry = SystemClock.elapsedRealtime() + (minutes * 60L * 1000L)
         prefs.edit()
             .putStringSet(KEY_USED_SET, used)
             .putLong(KEY_EXPIRY_ELAPSED, expiry)

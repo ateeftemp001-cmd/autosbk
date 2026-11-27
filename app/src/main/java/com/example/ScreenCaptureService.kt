@@ -221,7 +221,14 @@ class ScreenCaptureService : Service() {
                             template = targetBitmap,
                             minConfidence = MATCH_CONFIDENCE_THRESHOLD
                         )
-                        if (match != null) {
+                        var finalMatch = match
+                        if (finalMatch == null) {
+                            for (extraBmp in MultiTargetEngine.extraBitmaps) {
+                                val m2 = TemplateMatcher.findTemplate(frameBitmap, extraBmp)
+                                if (m2 != null) { finalMatch = m2; break }
+                            }
+                        }
+                        if (finalMatch != null) {
                             if (!LicenseManager.isActivated(this@ScreenCaptureService)) { TapEngineState.setControllerActive(false); stopSelf(); cancel(); return@launch }; TapEngineState.updateDetectedTarget(
                                 centerX = match.centerX,
                                 centerY = match.centerY,

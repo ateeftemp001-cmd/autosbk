@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Dark Slate Background -->
+    <path android:fillColor="#0F172A" android:pathData="M0,0h108v108h-108z"/>
+    <!-- Scanner Viewfinder Corners (Cyan) -->
+    <path android:fillColor="#38BDF8" android:pathData="M24,24h16v4h-12v12h-4z"/>
+    <path android:fillColor="#38BDF8" android:pathData="M84,24h-16v4h12v12h4z"/>
+    <path android:fillColor="#38BDF8" android:pathData="M24,84h16v-4h-12v-12h-4z"/>
+    <path android:fillColor="#38BDF8" android:pathData="M84,84h-16v-4h12v-12h4z"/>
+    <!-- Target Crosshair Ring (Emerald Green) -->
+    <path android:fillColor="#22C55E" android:pathData="M54,34c-11.05,0 -20,8.95 -20,20s8.95,20 20,20 20,-8.95 20,-20 -8.95,-20 -20,-20zM54,70c-8.84,0 -16,-7.16 -16,-16s7.16,-16 16,-16 16,7.16 16,16 -7.16,16 -16,16z"/>
+    <!-- Center Bullseye Dot -->
+    <path android:fillColor="#FACC15" android:pathData="M54,49a5,5 0 1,0 0,10a5,5 0 1,0 0,-10z"/>
+    <!-- Click Pointer / Tap Cursor (White + Yellow Spark) -->
+    <path android:fillColor="#FFFFFF" android:pathData="M56,56l20,8l-8,3l-3,8z"/>
+</vector>

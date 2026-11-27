@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="true"
-        android:label="VisionTap KeyGen (Admin)"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="VisionTap Admin"
         android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
         <activity
             android:name=".KeyGenActivity"

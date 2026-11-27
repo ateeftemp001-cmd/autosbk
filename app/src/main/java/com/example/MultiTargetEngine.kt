@@ -1,0 +1,63 @@
+package com.example
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.PointF
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+object MultiTargetEngine {
+    // TPS: 1 to 50 (default 20)
+    val tapsPerSecond = AtomicInteger(20)
+    // Mode: false = Auto-Detect Image (scans all targets & taps match), true = Cycle Order (taps 1 -> 2 -> 3)
+    val cycleMode = AtomicBoolean(false)
+    val extraBitmaps = CopyOnWriteArrayList<Bitmap>()
+    val savedPoints = CopyOnWriteArrayList<PointF>()
+    private val cycleIndex = AtomicInteger(0)
+
+    fun loadPrefs(context: Context) {
+        val p = context.getSharedPreferences("vt_engine_prefs", Context.MODE_PRIVATE)
+        tapsPerSecond.set(p.getInt("tps", 20).coerceIn(1, 50))
+        cycleMode.set(p.getBoolean("cycle_mode", false))
+    }
+
+    fun setTps(context: Context, tps: Int) {
+        val clamped = tps.coerceIn(1, 50)
+        tapsPerSecond.set(clamped)
+        context.getSharedPreferences("vt_engine_prefs", Context.MODE_PRIVATE)
+            .edit().putInt("tps", clamped).apply()
+    }
+
+    fun setCycleMode(context: Context, enabled: Boolean) {
+        cycleMode.set(enabled)
+        context.getSharedPreferences("vt_engine_prefs", Context.MODE_PRIVATE)
+            .edit().putBoolean("cycle_mode", enabled).apply()
+    }
+
+    fun addCurrentTarget(context: Context) {
+        val bmp = TapEngineState.getTargetBitmap(context)
+        if (bmp != null) {
+            extraBitmaps.add(bmp.copy(Bitmap.Config.ARGB_8888, false))
+        }
+        val cur = TapEngineState.getCurrentTarget()
+        if (cur != null) {
+            savedPoints.add(PointF(cur.centerX, cur.centerY))
+        }
+    }
+
+    fun clearExtraTargets() {
+        extraBitmaps.clear()
+        savedPoints.clear()
+        cycleIndex.set(0)
+    }
+
+    fun getNextCyclePoint(fallback: TargetCoordinates?): PointF? {
+        val list = ArrayList<PointF>()
+        if (fallback != null) list.add(PointF(fallback.centerX, fallback.centerY))
+        list.addAll(savedPoints)
+        if (list.isEmpty()) return null
+        val idx = Math.abs(cycleIndex.getAndIncrement()) % list.size
+        return list[idx]
+    }
+}

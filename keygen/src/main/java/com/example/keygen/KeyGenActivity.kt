@@ -11,9 +11,13 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -23,6 +27,7 @@ class KeyGenActivity : AppCompatActivity() {
     companion object {
         private const val SECRET = "VT_ADMIN_MASTER_2026_SBK_9918"
         private const val CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        private const val DEFAULT_CLOUD_URL = "https://api.npoint.io/7b8e9a1c2d3e4f5a6b7c"
     }
 
     private var currentKey = ""
@@ -30,56 +35,58 @@ class KeyGenActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val prefs = getSharedPreferences("vt_admin_prefs", Context.MODE_PRIVATE)
+
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0F172A"))
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(48, 48, 48, 48)
-            setBackgroundColor(Color.parseColor("#111827"))
+            setPadding(40, 40, 40, 40)
         }
 
         val title = TextView(this).apply {
-            text = "ADMIN KEY GENERATOR"
+            text = "VISIONTAP ADMIN PANEL"
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
 
-        val subtitle = TextView(this).apply {
-            text = "Enter time in minutes (e.g. 30 = 30m, 60 = 1h, 1440 = 1 day)"
+        val subKey = TextView(this).apply {
+            text = "1. GENERATE CUSTOM-TIME KEY (MINUTES)"
             textSize = 13f
-            setTextColor(Color.parseColor("#9CA3AF"))
-            gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 28)
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+            setPadding(0, 28, 0, 8)
         }
 
         val etMinutes = EditText(this).apply {
-            hint = "Time in Minutes (e.g. 60)"
-            setText("30")
+            hint = "Time in Minutes (e.g. 30, 60, 1440)"
+            setText("60")
             inputType = InputType.TYPE_CLASS_NUMBER
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#6B7280"))
-            setBackgroundColor(Color.parseColor("#1F2937"))
+            setHintTextColor(Color.parseColor("#64748B"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
             gravity = Gravity.CENTER
-            setPadding(24, 24, 24, 24)
+            setPadding(20, 20, 20, 20)
         }
 
-        // Quick Preset Row: 30 Min | 1 Hour | 24 Hours
         val presetRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 0)
         }
-        val presets = listOf("30 Min" to "30", "1 Hour" to "60", "24 Hours" to "1440")
-        for ((label, mins) in presets) {
+        for ((label, mins) in listOf("30 Min" to "30", "1 Hour" to "60", "24 Hours" to "1440")) {
             val btn = Button(this).apply {
                 text = label
                 textSize = 12f
-                setBackgroundColor(Color.parseColor("#374151"))
+                setBackgroundColor(Color.parseColor("#334155"))
                 setTextColor(Color.WHITE)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(6, 0, 6, 0)
+                    setMargins(4, 0, 4, 0)
                 }
                 setOnClickListener { etMinutes.setText(mins) }
             }
@@ -87,25 +94,54 @@ class KeyGenActivity : AppCompatActivity() {
         }
 
         val keyDisplay = TextView(this).apply {
-            text = "TAP GENERATE BELOW"
-            textSize = 20f
+            text = "TAP GENERATE KEY"
+            textSize = 19f
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             setTextColor(Color.parseColor("#FACC15"))
-            setBackgroundColor(Color.parseColor("#1F2937"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
             gravity = Gravity.CENTER
-            setPadding(24, 32, 24, 32)
+            setPadding(20, 28, 20, 28)
         }
 
         val btnGenerate = Button(this).apply {
-            text = "GENERATE KEY"
-            textSize = 16f
+            text = "GENERATE & COPY KEY"
+            textSize = 15f
             setBackgroundColor(Color.parseColor("#16A34A"))
             setTextColor(Color.WHITE)
         }
 
-        val btnCopy = Button(this).apply {
-            text = "COPY KEY"
-            textSize = 15f
+        // --- Section 2: Social Links Remote Controller ---
+        val subSocial = TextView(this).apply {
+            text = "2. AUTO-OPEN INSTA & YOUTUBE LINKS (FIRST OPEN)"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#4ADE80"))
+            setPadding(0, 44, 0, 8)
+        }
+
+        val etInsta = EditText(this).apply {
+            hint = "Instagram Profile/Reel Link"
+            setText(prefs.getString("insta_url", "https://www.instagram.com/"))
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setPadding(20, 20, 20, 20)
+        }
+
+        val etYt = EditText(this).apply {
+            hint = "YouTube Channel/Video Link"
+            setText(prefs.getString("yt_url", "https://www.youtube.com/"))
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setPadding(20, 20, 20, 20)
+        }
+
+        val btnSaveLinks = Button(this).apply {
+            text = "UPDATE LIVE LINKS FOR ALL USERS"
+            textSize = 14f
             setBackgroundColor(Color.parseColor("#2563EB"))
             setTextColor(Color.WHITE)
         }
@@ -113,34 +149,69 @@ class KeyGenActivity : AppCompatActivity() {
         val lp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 20, 0, 0) }
+        ).apply { setMargins(0, 14, 0, 0) }
 
         root.addView(title)
-        root.addView(subtitle)
+        root.addView(subKey)
         root.addView(etMinutes, lp)
-        root.addView(presetRow, lp)
+        root.addView(presetRow)
         root.addView(keyDisplay, lp)
         root.addView(btnGenerate, lp)
-        root.addView(btnCopy, lp)
-        setContentView(root)
+        root.addView(subSocial)
+        root.addView(etInsta, lp)
+        root.addView(etYt, lp)
+        root.addView(btnSaveLinks, lp)
+        scroll.addView(root)
+        setContentView(scroll)
 
         btnGenerate.setOnClickListener {
             val mins = etMinutes.text.toString().trim().toIntOrNull()
             if (mins == null || mins <= 0 || mins > 525600) {
-                Toast.makeText(this, "Enter valid minutes (1 to 525600)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Enter valid minutes (1 - 525600)", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             currentKey = createKey(mins)
             keyDisplay.text = currentKey
-            copyToClipboard(currentKey, mins)
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("ActivationKey", currentKey))
+            Toast.makeText(this, "Copied ($mins min): $currentKey", Toast.LENGTH_SHORT).show()
         }
 
-        btnCopy.setOnClickListener {
-            if (currentKey.isNotEmpty()) {
-                copyToClipboard(currentKey, null)
-            } else {
-                Toast.makeText(this, "Generate a key first", Toast.LENGTH_SHORT).show()
-            }
+        btnSaveLinks.setOnClickListener {
+            val insta = etInsta.text.toString().trim()
+            val yt = etYt.text.toString().trim()
+            prefs.edit().putString("insta_url", insta).putString("yt_url", yt).apply()
+            btnSaveLinks.isEnabled = false
+            btnSaveLinks.text = "SAVING..."
+
+            Thread {
+                var ok = false
+                try {
+                    val payload = JSONObject().apply {
+                        put("insta", insta)
+                        put("yt", yt)
+                    }.toString()
+                    val conn = (URL(DEFAULT_CLOUD_URL).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        setRequestProperty("Content-Type", "application/json")
+                        doOutput = true
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                    }
+                    conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                    ok = conn.responseCode in 200..299
+                } catch (_: Exception) {}
+
+                runOnUiThread {
+                    btnSaveLinks.isEnabled = true
+                    btnSaveLinks.text = "UPDATE LIVE LINKS FOR ALL USERS"
+                    Toast.makeText(
+                        this,
+                        if (ok) "Live Insta & YT Links Updated!" else "Saved locally (Check internet)",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }.start()
         }
     }
 
@@ -156,12 +227,5 @@ class KeyGenActivity : AppCompatActivity() {
         mac.init(SecretKeySpec(SECRET.toByteArray(Charsets.UTF_8), "HmacSHA256"))
         val digest = mac.doFinal(payload.toByteArray(Charsets.UTF_8))
         return digest.take(2).joinToString("") { "%02X".format(it) }
-    }
-
-    private fun copyToClipboard(text: String, mins: Int?) {
-        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("ActivationKey", text))
-        val msg = if (mins != null) "Copied ($mins min key): $text" else "Copied: $text"
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 }

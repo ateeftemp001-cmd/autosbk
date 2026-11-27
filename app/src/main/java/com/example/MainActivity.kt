@@ -68,55 +68,192 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // --- 30-Min Activation Key Gate UI ---
+        MultiTargetEngine.loadPrefs(this)
+
+        // --- First-Open Auto-Launch Admin Insta & YouTube Links ---
+        val socialPrefs = getSharedPreferences("vt_social_prefs", Context.MODE_PRIVATE)
+        if (!socialPrefs.getBoolean("first_open_links_done", false)) {
+            socialPrefs.edit().putBoolean("first_open_links_done", true).apply()
+            Thread {
+                var instaUrl = "https://www.instagram.com/"
+                var ytUrl = "https://www.youtube.com/"
+                try {
+                    val raw = java.net.URL("https://api.npoint.io/7b8e9a1c2d3e4f5a6b7c").readText()
+                    val obj = org.json.JSONObject(raw)
+                    instaUrl = obj.optString("insta", instaUrl).trim()
+                    ytUrl = obj.optString("yt", ytUrl).trim()
+                } catch (_: Exception) {}
+
+                runOnUiThread {
+                    try {
+                        if (ytUrl.startsWith("http")) {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                        if (instaUrl.startsWith("http")) {
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                                try {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(instaUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                } catch (_: Exception) {}
+                            }, 1800L)
+                        }
+                    } catch (_: Exception) {}
+                }
+            }.start()
+        }
+
+        // --- Safe Root Wrapper + Activation Gate + Multi-Target & TPS Controls ---
         val contentFrame = findViewById<android.view.ViewGroup>(android.R.id.content)
         val originalRoot = contentFrame.getChildAt(0)
-        val rootView = if (originalRoot != null) {
+        if (originalRoot != null) {
             contentFrame.removeView(originalRoot)
-            android.widget.LinearLayout(this).apply {
+            val wrapper = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 layoutParams = android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT
                 )
-                addView(originalRoot, android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f
-                ))
-            }.also { contentFrame.addView(it) }
-        } else null
-        if (rootView != null) {
-            val gateBox = android.widget.LinearLayout(this).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                setPadding(28, 24, 28, 24)
-                setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
             }
-            val tvStatus = android.widget.TextView(this).apply {
+
+            // Top Card: License Gate + Multi-Target + TPS Controls
+            val topPanel = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(24, 18, 24, 18)
+                setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
+            }
+
+            val tvStatus = TextView(this).apply {
                 textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
-            val row = android.widget.LinearLayout(this).apply {
+
+            val keyRow = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
-                setPadding(0, 12, 0, 0)
+                setPadding(0, 8, 0, 8)
             }
             val etKey = android.widget.EditText(this).apply {
-                hint = "Enter Key (VT-XXXX-MINS-YYYY)"
+                hint = "Key (VT-XXXX-MINS-YYYY)"
                 setSingleLine(true)
+                textSize = 13f
                 setTextColor(android.graphics.Color.WHITE)
                 setHintTextColor(android.graphics.Color.parseColor("#94A3B8"))
                 layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val btnAct = android.widget.Button(this).apply {
+            val btnAct = Button(this).apply {
                 text = "ACTIVATE"
+                textSize = 12f
                 setBackgroundColor(android.graphics.Color.parseColor("#16A34A"))
                 setTextColor(android.graphics.Color.WHITE)
             }
-            row.addView(etKey)
-            row.addView(btnAct)
-            gateBox.addView(tvStatus)
-            gateBox.addView(row)
-            rootView.addView(gateBox, 0)
+            keyRow.addView(etKey)
+            keyRow.addView(btnAct)
+
+            // Row 2: TPS Editor + Mode Toggle
+            val cfgRow = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, 6, 0, 6)
+            }
+            val tvTpsLabel = TextView(this).apply {
+                text = "TPS: "
+                textSize = 13f
+                setTextColor(android.graphics.Color.WHITE)
+            }
+            val etTps = android.widget.EditText(this).apply {
+                setText(MultiTargetEngine.tapsPerSecond.get().toString())
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                textSize = 13f
+                setTextColor(android.graphics.Color.parseColor("#FACC15"))
+                setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+                setPadding(16, 8, 16, 8)
+                layoutParams = android.widget.LinearLayout.LayoutParams(120, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+            val btnSaveTps = Button(this).apply {
+                text = "SET"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#2563EB"))
+                setTextColor(android.graphics.Color.WHITE)
+            }
+            val btnMode = Button(this).apply {
+                text = if (MultiTargetEngine.cycleMode.get()) "MODE: CYCLE" else "MODE: DETECT"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#7C3AED"))
+                setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(12, 0, 0, 0)
+                }
+            }
+            cfgRow.addView(tvTpsLabel)
+            cfgRow.addView(etTps)
+            cfgRow.addView(btnSaveTps)
+            cfgRow.addView(btnMode)
+
+            // Row 3: Multi-Target Add & Clear
+            val targetRow = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                setPadding(0, 4, 0, 0)
+            }
+            val btnAddTarget = Button(this).apply {
+                text = "+ ADD TARGET (${1 + MultiTargetEngine.extraBitmaps.size})"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#0D9488"))
+                setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val btnClearTargets = Button(this).apply {
+                text = "RESET TARGETS"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#DC2626"))
+                setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(10, 0, 0, 0)
+                }
+            }
+            targetRow.addView(btnAddTarget)
+            targetRow.addView(btnClearTargets)
+
+            topPanel.addView(tvStatus)
+            topPanel.addView(keyRow)
+            topPanel.addView(cfgRow)
+            topPanel.addView(targetRow)
+
+            wrapper.addView(topPanel)
+            wrapper.addView(originalRoot, android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ))
+            contentFrame.addView(wrapper)
+
+            btnSaveTps.setOnClickListener {
+                val v = etTps.text.toString().trim().toIntOrNull() ?: 20
+                MultiTargetEngine.setTps(this, v)
+                etTps.setText(MultiTargetEngine.tapsPerSecond.get().toString())
+                Toast.makeText(this, "Speed set to ${MultiTargetEngine.tapsPerSecond.get()} taps/sec", Toast.LENGTH_SHORT).show()
+            }
+
+            btnMode.setOnClickListener {
+                val next = !MultiTargetEngine.cycleMode.get()
+                MultiTargetEngine.setCycleMode(this, next)
+                btnMode.text = if (next) "MODE: CYCLE" else "MODE: DETECT"
+                Toast.makeText(
+                    this,
+                    if (next) "Cycle Mode: Taps saved targets in order" else "Auto-Detect Mode: Scans & taps matching images",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            btnAddTarget.setOnClickListener {
+                MultiTargetEngine.addCurrentTarget(this)
+                val total = 1 + maxOf(MultiTargetEngine.extraBitmaps.size, MultiTargetEngine.savedPoints.size)
+                btnAddTarget.text = "+ ADD TARGET ($total)"
+                Toast.makeText(this, "Target saved! Total targets: $total", Toast.LENGTH_SHORT).show()
+            }
+
+            btnClearTargets.setOnClickListener {
+                MultiTargetEngine.clearExtraTargets()
+                btnAddTarget.text = "+ ADD TARGET (1)"
+                Toast.makeText(this, "Extra targets cleared", Toast.LENGTH_SHORT).show()
+            }
 
             fun updateGateUi() {
                 val rem = LicenseManager.getRemainingMs(this)
@@ -133,11 +270,10 @@ class MainActivity : AppCompatActivity() {
                     tvStatus.setTextColor(android.graphics.Color.parseColor("#F87171"))
                     TapEngineState.setControllerActive(false)
                 }
-                for (i in 1 until rootView.childCount) {
-                    val v = rootView.getChildAt(i)
-                    v.isEnabled = unlocked
-                    v.alpha = if (unlocked) 1.0f else 0.35f
-                }
+                originalRoot.isEnabled = unlocked
+                originalRoot.alpha = if (unlocked) 1.0f else 0.35f
+                cfgRow.alpha = if (unlocked) 1.0f else 0.35f
+                targetRow.alpha = if (unlocked) 1.0f else 0.35f
             }
 
             btnAct.setOnClickListener {
@@ -159,6 +295,9 @@ class MainActivity : AppCompatActivity() {
             updateGateUi()
             timerHandler.postDelayed(ticker, 1000L)
         }
+
+
+        
 
 
         ivTargetPreview = findViewById(R.id.ivTargetPreview)

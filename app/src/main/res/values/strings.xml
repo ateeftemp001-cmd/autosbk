@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TargetTap AutoClicker</string>
+    <string name="app_name">VisionTap Pro</string>
     <string name="app_subtitle">Visual target recognition and 20 taps/sec gesture automation</string>
     <string name="accessibility_service_label">TargetTap Auto-Click Service</string>
     <string name="accessibility_service_description">Allows TargetTap AutoClicker to perform automated tap gestures at the detected target image coordinates at 20 taps per second.</string>
