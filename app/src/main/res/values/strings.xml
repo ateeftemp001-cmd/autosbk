@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">TargetTap AutoClicker</string>
+    <string name="app_subtitle">Visual target recognition and 20 taps/sec gesture automation</string>
+    <string name="accessibility_service_label">TargetTap Auto-Click Service</string>
+    <string name="accessibility_service_description">Allows TargetTap AutoClicker to perform automated tap gestures at the detected target image coordinates at 20 taps per second.</string>
+
+    <string name="section_target_title">1. Target Image</string>
+    <string name="section_target_hint">Choose a cropped screenshot or icon from your gallery. The app will scan the screen and tap its center.</string>
+    <string name="btn_select_target">Select Target Image</string>
+    <string name="target_none_selected">No target image selected yet</string>
+
+    <string name="section_permissions_title">2. Required Permissions</string>
+    <string name="btn_grant_permissions">Grant Permissions</string>
+    <string name="status_overlay_granted">Overlay permission: Granted</string>
+    <string name="status_overlay_missing">Overlay permission: Not granted</string>
+    <string name="status_accessibility_granted">Accessibility service: Enabled</string>
+    <string name="status_accessibility_missing">Accessibility service: Disabled</string>
+
+    <string name="section_controller_title">3. Floating Controller</string>
+    <string name="section_controller_hint">Launches a movable Start/Stop bubble over other apps and starts screen capture.</string>
+    <string name="btn_start_overlay">Start Overlay Controller</string>
+
+    <string name="overlay_start">Start</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_close">Close</string>
+    <string name="overlay_status_idle">Idle · Tap Start</string>
+    <string name="notification_channel_name">Screen Target Scanner</string>
+    <string name="notification_title">TargetTap Scanner Active</string>
+    <string name="notification_text">Overlay controller ready. Use the floating Start/Stop bubble to toggle auto-tapping.</string>
+</resources>

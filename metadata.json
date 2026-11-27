@@ -1,0 +1,6 @@
+{
+  "name": "TargetTap AutoClicker",
+  "description": "An Android visual auto-clicker that continuously scans the screen via MediaProjection for a selected target image and taps its center at 20 taps per second using AccessibilityService gestures.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
