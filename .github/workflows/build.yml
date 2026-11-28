@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Assemble Debug APKs
@@ -51,3 +54,10 @@ jobs:
           name: keygen-debug-apk
           path: keygen/build/outputs/apk/debug/keygen-debug.apk
           if-no-files-found: error
+
+      - name: Publish VisionTap Pro to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-pro
+          name: VisionTap Pro (Latest APK)
+          files: app/build/outputs/apk/debug/app-debug.apk
