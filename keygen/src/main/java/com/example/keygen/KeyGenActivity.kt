@@ -59,7 +59,7 @@ class KeyGenActivity : AppCompatActivity() {
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#38BDF8"))
-            setPadding(0, 28, 0, 8)
+            setPadding(0, 24, 0, 8)
         }
 
         val etMinutes = EditText(this).apply {
@@ -110,33 +110,53 @@ class KeyGenActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
         }
 
-        // --- Section 2: Social Links Remote Controller ---
+        // --- Section 2: Remote Link Controller ---
         val subSocial = TextView(this).apply {
-            text = "2. AUTO-OPEN INSTA & YOUTUBE LINKS (FIRST OPEN)"
+            text = "2. REMOTE LINKS CONTROLLER (ALL USERS)"
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#4ADE80"))
-            setPadding(0, 44, 0, 8)
+            setPadding(0, 38, 0, 8)
         }
 
         val etInsta = EditText(this).apply {
-            hint = "Instagram Profile/Reel Link"
+            hint = "First-Open Instagram Link"
             setText(prefs.getString("insta_url", "https://www.instagram.com/"))
-            textSize = 14f
+            textSize = 13f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#64748B"))
             setBackgroundColor(Color.parseColor("#1E293B"))
-            setPadding(20, 20, 20, 20)
+            setPadding(18, 18, 18, 18)
         }
 
         val etYt = EditText(this).apply {
-            hint = "YouTube Channel/Video Link"
+            hint = "First-Open YouTube Link"
             setText(prefs.getString("yt_url", "https://www.youtube.com/"))
-            textSize = 14f
+            textSize = 13f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.parseColor("#64748B"))
             setBackgroundColor(Color.parseColor("#1E293B"))
-            setPadding(20, 20, 20, 20)
+            setPadding(18, 18, 18, 18)
+        }
+
+        val etFreeKey = EditText(this).apply {
+            hint = "Free Key Button Link (e.g. TG Channel / Shortlink)"
+            setText(prefs.getString("free_key_url", "https://t.me/"))
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setPadding(18, 18, 18, 18)
+        }
+
+        val etContact = EditText(this).apply {
+            hint = "Contact Admin Link (e.g. https://t.me/username or https://wa.me/91...)"
+            setText(prefs.getString("contact_url", "https://t.me/"))
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#64748B"))
+            setBackgroundColor(Color.parseColor("#1E293B"))
+            setPadding(18, 18, 18, 18)
         }
 
         val btnSaveLinks = Button(this).apply {
@@ -149,7 +169,7 @@ class KeyGenActivity : AppCompatActivity() {
         val lp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 14, 0, 0) }
+        ).apply { setMargins(0, 12, 0, 0) }
 
         root.addView(title)
         root.addView(subKey)
@@ -160,6 +180,8 @@ class KeyGenActivity : AppCompatActivity() {
         root.addView(subSocial)
         root.addView(etInsta, lp)
         root.addView(etYt, lp)
+        root.addView(etFreeKey, lp)
+        root.addView(etContact, lp)
         root.addView(btnSaveLinks, lp)
         scroll.addView(root)
         setContentView(scroll)
@@ -180,7 +202,15 @@ class KeyGenActivity : AppCompatActivity() {
         btnSaveLinks.setOnClickListener {
             val insta = etInsta.text.toString().trim()
             val yt = etYt.text.toString().trim()
-            prefs.edit().putString("insta_url", insta).putString("yt_url", yt).apply()
+            val freeKey = etFreeKey.text.toString().trim()
+            val contact = etContact.text.toString().trim()
+            prefs.edit()
+                .putString("insta_url", insta)
+                .putString("yt_url", yt)
+                .putString("free_key_url", freeKey)
+                .putString("contact_url", contact)
+                .apply()
+
             btnSaveLinks.isEnabled = false
             btnSaveLinks.text = "SAVING..."
 
@@ -190,6 +220,8 @@ class KeyGenActivity : AppCompatActivity() {
                     val payload = JSONObject().apply {
                         put("insta", insta)
                         put("yt", yt)
+                        put("free_key", freeKey)
+                        put("contact", contact)
                     }.toString()
                     val conn = (URL(DEFAULT_CLOUD_URL).openConnection() as HttpURLConnection).apply {
                         requestMethod = "POST"
@@ -207,7 +239,7 @@ class KeyGenActivity : AppCompatActivity() {
                     btnSaveLinks.text = "UPDATE LIVE LINKS FOR ALL USERS"
                     Toast.makeText(
                         this,
-                        if (ok) "Live Insta & YT Links Updated!" else "Saved locally (Check internet)",
+                        if (ok) "All Live Links Updated!" else "Saved locally (Check internet)",
                         Toast.LENGTH_SHORT
                     ).show()
                 }

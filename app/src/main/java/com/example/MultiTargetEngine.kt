@@ -8,9 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 object MultiTargetEngine {
-    // TPS: 1 to 50 (default 20)
     val tapsPerSecond = AtomicInteger(20)
-    // Mode: false = Auto-Detect Image (scans all targets & taps match), true = Cycle Order (taps 1 -> 2 -> 3)
     val cycleMode = AtomicBoolean(false)
     val extraBitmaps = CopyOnWriteArrayList<Bitmap>()
     val savedPoints = CopyOnWriteArrayList<PointF>()
@@ -35,15 +33,20 @@ object MultiTargetEngine {
             .edit().putBoolean("cycle_mode", enabled).apply()
     }
 
-    fun addCurrentTarget(context: Context) {
-        val bmp = TapEngineState.getTargetBitmap(context)
-        if (bmp != null) {
-            extraBitmaps.add(bmp.copy(Bitmap.Config.ARGB_8888, false))
-        }
+    fun addCurrentTarget(context: Context): Boolean {
+        val bmp = TapEngineState.getTargetBitmap(context) ?: return false
+        extraBitmaps.add(bmp.copy(Bitmap.Config.ARGB_8888, false))
         val cur = TapEngineState.getCurrentTarget()
         if (cur != null) {
             savedPoints.add(PointF(cur.centerX, cur.centerY))
         }
+        return true
+    }
+
+    fun removeExtraAt(index: Int) {
+        if (index in extraBitmaps.indices) extraBitmaps.removeAt(index)
+        if (index in savedPoints.indices) savedPoints.removeAt(index)
+        cycleIndex.set(0)
     }
 
     fun clearExtraTargets() {

@@ -70,8 +70,34 @@ class MainActivity : AppCompatActivity() {
 
         MultiTargetEngine.loadPrefs(this)
 
-        // --- First-Open Auto-Launch Admin Insta & YouTube Links ---
         val socialPrefs = getSharedPreferences("vt_social_prefs", Context.MODE_PRIVATE)
+
+        fun openRemoteLink(keyName: String, fallbackUrl: String) {
+            Toast.makeText(this, "Opening link...", Toast.LENGTH_SHORT).show()
+            Thread {
+                var targetUrl = socialPrefs.getString(keyName, fallbackUrl) ?: fallbackUrl
+                try {
+                    val raw = java.net.URL("https://api.npoint.io/7b8e9a1c2d3e4f5a6b7c").readText()
+                    val obj = org.json.JSONObject(raw)
+                    val fetched = obj.optString(keyName, "").trim()
+                    if (fetched.isNotEmpty()) {
+                        targetUrl = fetched
+                        socialPrefs.edit().putString(keyName, targetUrl).apply()
+                    }
+                } catch (_: Exception) {}
+
+                runOnUiThread {
+                    try {
+                        val finalUri = if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://") || targetUrl.startsWith("tg:") || targetUrl.startsWith("whatsapp:")) targetUrl else "https://$targetUrl"
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(finalUri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Invalid link set by Admin", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }.start()
+        }
+
+        // --- First-Open Auto-Launch Admin Insta & YouTube Links ---
         if (!socialPrefs.getBoolean("first_open_links_done", false)) {
             socialPrefs.edit().putBoolean("first_open_links_done", true).apply()
             Thread {
@@ -82,6 +108,10 @@ class MainActivity : AppCompatActivity() {
                     val obj = org.json.JSONObject(raw)
                     instaUrl = obj.optString("insta", instaUrl).trim()
                     ytUrl = obj.optString("yt", ytUrl).trim()
+                    socialPrefs.edit()
+                        .putString("free_key", obj.optString("free_key", "https://t.me/"))
+                        .putString("contact", obj.optString("contact", "https://t.me/"))
+                        .apply()
                 } catch (_: Exception) {}
 
                 runOnUiThread {
@@ -101,7 +131,7 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
 
-        // --- Safe Root Wrapper + Activation Gate + Multi-Target & TPS Controls ---
+        // --- Safe Root Wrapper + Activation Gate + Free Key / Contact + Multi-Target & TPS ---
         val contentFrame = findViewById<android.view.ViewGroup>(android.R.id.content)
         val originalRoot = contentFrame.getChildAt(0)
         if (originalRoot != null) {
@@ -114,10 +144,9 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-            // Top Card: License Gate + Multi-Target + TPS Controls
             val topPanel = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
-                setPadding(24, 18, 24, 18)
+                setPadding(24, 16, 24, 16)
                 setBackgroundColor(android.graphics.Color.parseColor("#0F172A"))
             }
 
@@ -128,7 +157,7 @@ class MainActivity : AppCompatActivity() {
 
             val keyRow = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
-                setPadding(0, 8, 0, 8)
+                setPadding(0, 6, 0, 6)
             }
             val etKey = android.widget.EditText(this).apply {
                 hint = "Key (VT-XXXX-MINS-YYYY)"
@@ -147,11 +176,37 @@ class MainActivity : AppCompatActivity() {
             keyRow.addView(etKey)
             keyRow.addView(btnAct)
 
-            // Row 2: TPS Editor + Mode Toggle
+            // Row: FREE KEY & CONTACT ADMIN buttons
+            val supportRow = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                setPadding(0, 2, 0, 6)
+            }
+            val btnFreeKey = Button(this).apply {
+                text = "FREE KEY"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#D97706"))
+                setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(0, 0, 6, 0)
+                }
+            }
+            val btnContactAdmin = Button(this).apply {
+                text = "CONTACT ADMIN"
+                textSize = 11f
+                setBackgroundColor(android.graphics.Color.parseColor("#0284C7"))
+                setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(6, 0, 0, 0)
+                }
+            }
+            supportRow.addView(btnFreeKey)
+            supportRow.addView(btnContactAdmin)
+
+            // Row: TPS Editor + Mode Toggle
             val cfgRow = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, 6, 0, 6)
+                setPadding(0, 4, 0, 4)
             }
             val tvTpsLabel = TextView(this).apply {
                 text = "TPS: "
@@ -165,7 +220,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(android.graphics.Color.parseColor("#FACC15"))
                 setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
                 setPadding(16, 8, 16, 8)
-                layoutParams = android.widget.LinearLayout.LayoutParams(120, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
+                layoutParams = android.widget.LinearLayout.LayoutParams(110, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             val btnSaveTps = Button(this).apply {
                 text = "SET"
@@ -179,7 +234,7 @@ class MainActivity : AppCompatActivity() {
                 setBackgroundColor(android.graphics.Color.parseColor("#7C3AED"))
                 setTextColor(android.graphics.Color.WHITE)
                 layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(12, 0, 0, 0)
+                    setMargins(10, 0, 0, 0)
                 }
             }
             cfgRow.addView(tvTpsLabel)
@@ -187,20 +242,20 @@ class MainActivity : AppCompatActivity() {
             cfgRow.addView(btnSaveTps)
             cfgRow.addView(btnMode)
 
-            // Row 3: Multi-Target Add & Clear
+            // Row: Multi-Target Add & Clear + Visual Thumbnail Preview Strip
             val targetRow = android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 setPadding(0, 4, 0, 0)
             }
             val btnAddTarget = Button(this).apply {
-                text = "+ ADD TARGET (${1 + MultiTargetEngine.extraBitmaps.size})"
+                text = "+ SAVE & ADD TARGET (${1 + MultiTargetEngine.extraBitmaps.size})"
                 textSize = 11f
                 setBackgroundColor(android.graphics.Color.parseColor("#0D9488"))
                 setTextColor(android.graphics.Color.WHITE)
                 layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             val btnClearTargets = Button(this).apply {
-                text = "RESET TARGETS"
+                text = "RESET"
                 textSize = 11f
                 setBackgroundColor(android.graphics.Color.parseColor("#DC2626"))
                 setTextColor(android.graphics.Color.WHITE)
@@ -211,10 +266,83 @@ class MainActivity : AppCompatActivity() {
             targetRow.addView(btnAddTarget)
             targetRow.addView(btnClearTargets)
 
+            val thumbScroll = android.widget.HorizontalScrollView(this).apply {
+                setPadding(0, 8, 0, 0)
+            }
+            val thumbStrip = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+            }
+            thumbScroll.addView(thumbStrip)
+
+            fun refreshThumbnails() {
+                thumbStrip.removeAllViews()
+                val total = 1 + MultiTargetEngine.extraBitmaps.size
+                btnAddTarget.text = "+ SAVE & ADD TARGET ($total)"
+
+                val activeBmp = TapEngineState.getTargetBitmap(this)
+                if (activeBmp != null) {
+                    val card = android.widget.LinearLayout(this).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        gravity = android.view.Gravity.CENTER
+                        setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+                        setPadding(8, 6, 8, 6)
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(0, 0, 10, 0) }
+                    }
+                    val iv = android.widget.ImageView(this).apply {
+                        setImageBitmap(activeBmp)
+                        layoutParams = android.widget.LinearLayout.LayoutParams(68, 68)
+                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    }
+                    val lbl = TextView(this).apply {
+                        text = "ACTIVE"
+                        textSize = 9f
+                        setTextColor(android.graphics.Color.parseColor("#4ADE80"))
+                    }
+                    card.addView(iv)
+                    card.addView(lbl)
+                    thumbStrip.addView(card)
+                }
+
+                MultiTargetEngine.extraBitmaps.forEachIndexed { idx, bmp ->
+                    val card = android.widget.LinearLayout(this).apply {
+                        orientation = android.widget.LinearLayout.VERTICAL
+                        gravity = android.view.Gravity.CENTER
+                        setBackgroundColor(android.graphics.Color.parseColor("#1E293B"))
+                        setPadding(8, 6, 8, 6)
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(0, 0, 10, 0) }
+                    }
+                    val iv = android.widget.ImageView(this).apply {
+                        setImageBitmap(bmp)
+                        layoutParams = android.widget.LinearLayout.LayoutParams(68, 68)
+                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    }
+                    val del = TextView(this).apply {
+                        text = "T${idx + 1} [X]"
+                        textSize = 9f
+                        setTextColor(android.graphics.Color.parseColor("#F87171"))
+                        setOnClickListener {
+                            MultiTargetEngine.removeExtraAt(idx)
+                            refreshThumbnails()
+                        }
+                    }
+                    card.addView(iv)
+                    card.addView(del)
+                    thumbStrip.addView(card)
+                }
+            }
+
             topPanel.addView(tvStatus)
             topPanel.addView(keyRow)
+            topPanel.addView(supportRow)
             topPanel.addView(cfgRow)
             topPanel.addView(targetRow)
+            topPanel.addView(thumbScroll)
 
             wrapper.addView(topPanel)
             wrapper.addView(originalRoot, android.widget.LinearLayout.LayoutParams(
@@ -223,6 +351,9 @@ class MainActivity : AppCompatActivity() {
                 1f
             ))
             contentFrame.addView(wrapper)
+
+            btnFreeKey.setOnClickListener { openRemoteLink("free_key", "https://t.me/") }
+            btnContactAdmin.setOnClickListener { openRemoteLink("contact", "https://t.me/") }
 
             btnSaveTps.setOnClickListener {
                 val v = etTps.text.toString().trim().toIntOrNull() ?: 20
@@ -242,16 +373,37 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             }
 
+            fun findPickerButton(v: android.view.View): Button? {
+                if (v is Button && v != btnAct && v != btnFreeKey && v != btnContactAdmin && v != btnSaveTps && v != btnMode && v != btnAddTarget && v != btnClearTargets) {
+                    val t = v.text?.toString()?.lowercase() ?: ""
+                    if (t.contains("select") || t.contains("pick") || t.contains("image") || t.contains("target") || t.contains("gallery") || t.contains("crop")) {
+                        return v
+                    }
+                }
+                if (v is android.view.ViewGroup) {
+                    for (i in 0 until v.childCount) {
+                        val found = findPickerButton(v.getChildAt(i))
+                        if (found != null) return found
+                    }
+                }
+                return null
+            }
+
             btnAddTarget.setOnClickListener {
-                MultiTargetEngine.addCurrentTarget(this)
-                val total = 1 + maxOf(MultiTargetEngine.extraBitmaps.size, MultiTargetEngine.savedPoints.size)
-                btnAddTarget.text = "+ ADD TARGET ($total)"
-                Toast.makeText(this, "Target saved! Total targets: $total", Toast.LENGTH_SHORT).show()
+                val saved = MultiTargetEngine.addCurrentTarget(this)
+                refreshThumbnails()
+                if (saved) {
+                    Toast.makeText(this, "Saved! Now pick your next target image.", Toast.LENGTH_SHORT).show()
+                    findPickerButton(originalRoot)?.performClick()
+                } else {
+                    Toast.makeText(this, "Pick a target image first!", Toast.LENGTH_SHORT).show()
+                    findPickerButton(originalRoot)?.performClick()
+                }
             }
 
             btnClearTargets.setOnClickListener {
                 MultiTargetEngine.clearExtraTargets()
-                btnAddTarget.text = "+ ADD TARGET (1)"
+                refreshThumbnails()
                 Toast.makeText(this, "Extra targets cleared", Toast.LENGTH_SHORT).show()
             }
 
@@ -266,7 +418,7 @@ class MainActivity : AppCompatActivity() {
                     tvStatus.text = if (hrs > 0) String.format("ACTIVE — Time Left: %02d:%02d:%02d", hrs, mins, secs) else String.format("ACTIVE — Time Left: %02d:%02d", mins, secs)
                     tvStatus.setTextColor(android.graphics.Color.parseColor("#4ADE80"))
                 } else {
-                    tvStatus.text = "LOCKED — Enter Activation Key"
+                    tvStatus.text = "LOCKED — Enter Key or Tap FREE KEY / CONTACT ADMIN"
                     tvStatus.setTextColor(android.graphics.Color.parseColor("#F87171"))
                     TapEngineState.setControllerActive(false)
                 }
@@ -287,11 +439,13 @@ class MainActivity : AppCompatActivity() {
             val ticker = object : Runnable {
                 override fun run() {
                     if (!isFinishing) {
+                        refreshThumbnails()
                         updateGateUi()
                         timerHandler.postDelayed(this, 1000L)
                     }
                 }
             }
+            refreshThumbnails()
             updateGateUi()
             timerHandler.postDelayed(ticker, 1000L)
         }
