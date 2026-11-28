@@ -15,7 +15,7 @@ object TemplateMatcher {
     @Volatile
     var minConfidence: Float = 0.90f
 
-    fun findTemplate(screen: Bitmap, template: Bitmap): MatchResult? {
+    fun findTemplate(screen: Bitmap, template: Bitmap, minConfidence: Float = 0.90f): MatchResult? {
         val sw = screen.width
         val sh = screen.height
         val tw = template.width
